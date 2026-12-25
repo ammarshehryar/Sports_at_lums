@@ -2,8 +2,18 @@ import { useState } from 'react';
 import logo from '../assets/logo.png';
 import heroImage from '../assets/hero-court.jpg';
 
-const SITE_PASSWORD = 'amaritron';
-const STORAGE_KEY = 'sfl-unlocked';
+// SHA-256 of the lower-cased access password. Only the hash is kept here,
+// so the password itself is not readable in the code.
+const PASSWORD_HASH = '0055276560b3d28ba387eba431cb1257dccbb3dd9d36cbc679d4506f909485fe';
+const STORAGE_KEY = 'sfl-unlocked-v2';
+
+async function sha256(text) {
+  const bytes = new TextEncoder().encode(text);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return Array.from(new Uint8Array(digest))
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 export function isUnlocked() {
   try {
@@ -17,9 +27,15 @@ export default function PasswordGate({ onUnlock }) {
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    if (value.trim().toLowerCase() === SITE_PASSWORD) {
+    let hash = '';
+    try {
+      hash = await sha256(value.trim().toLowerCase());
+    } catch {
+      hash = '';
+    }
+    if (hash === PASSWORD_HASH) {
       try {
         sessionStorage.setItem(STORAGE_KEY, 'true');
       } catch {
